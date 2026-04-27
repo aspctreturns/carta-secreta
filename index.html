@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carta Secreta</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0d0d0d;
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            flex-direction: column;
+        }
+
+        /* O envelope / Botão */
+        #lacre {
+            background-color: #8b0000;
+            color: white;
+            border: 2px solid #ff4d4d;
+            padding: 15px 30px;
+            font-size: 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.4);
+            z-index: 10;
+        }
+
+        #lacre:hover {
+            background-color: #ff1a1a;
+            transform: scale(1.05);
+        }
+
+        /* A carta (inicialmente oculta) */
+        #carta-container {
+            display: none;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            padding: 40px;
+            border-radius: 10px;
+            max-width: 80%;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            animation: fadeIn 2s;
+        }
+
+        .texto-carta {
+            font-size: 24px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        /* Renderização dos Emojis do Discord */
+        .discord-emoji {
+            width: 32px;
+            height: 32px;
+            vertical-align: middle;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Corações flutuantes */
+        .heart {
+            position: absolute;
+            bottom: -50px;
+            font-size: 30px;
+            animation: floatUp linear forwards;
+            opacity: 0.8;
+        }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-120vh);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="lacre" onclick="abrirCarta()">💌 Abrir Carta</button>
+
+    <div id="carta-container">
+        <div class="texto-carta" id="mensagem-texto"></div>
+    </div>
+
+    <script>
+        function lerParametroDaURL() {
+            const parametros = new URLSearchParams(window.location.search);
+            const msgBase64 = parametros.get('msg');
+            
+            if (!msgBase64) return "A carta está vazia ou o lacre foi corrompido.";
+
+            try {
+                // Desfaz a blindagem dupla: Base64 -> URI Component -> Texto Limpo
+                const textoDecodificado = decodeURIComponent(atob(msgBase64));
+                return converterEmojisDiscord(textoDecodificado);
+            } catch (e) {
+                return "Ocorreu um erro ao decifrar o manuscrito.";
+            }
+        }
+
+        // Engenharia reversa para ler emojis <a:nome:ID> e <:nome:ID> do Discord
+        function converterEmojisDiscord(texto) {
+            const regexEmoji = /<a?:[a-zA-Z0-9_]+:(\d+)>/g;
+            return texto.replace(regexEmoji, (match, id) => {
+                // Puxa a imagem direto dos servidores do Discord
+                const isAnimado = match.startsWith('<a:');
+                const extensao = isAnimado ? 'gif' : 'webp';
+                return `<img class="discord-emoji" src="https://cdn.discordapp.com/emojis/${id}.${extensao}?size=44" alt="emoji">`;
+            });
+        }
+
+        function choverCoracoes() {
+            const emojisCoração = ['❤️', '💖', '💘', '💕', '💌'];
+            for (let i = 0; i < 40; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.innerHTML = emojisCoração[Math.floor(Math.random() * emojisCoração.length)];
+                    heart.className = 'heart';
+                    heart.style.left = Math.random() * 100 + 'vw';
+                    heart.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    heart.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                    document.body.appendChild(heart);
+
+                    // Limpa do HTML depois que sumir
+                    setTimeout(() => heart.remove(), 5000);
+                }, i * 100); // Cria um atrás do outro
+            }
+        }
+
+        function abrirCarta() {
+            // Esconde o botão e mostra a carta
+            document.getElementById('lacre').style.display = 'none';
+            const container = document.getElementById('carta-container');
+            container.style.display = 'block';
+
+            // Puxa e processa a mensagem
+            document.getElementById('mensagem-texto').innerHTML = lerParametroDaURL();
+
+            // Dispara a animação
+            choverCoracoes();
+        }
+    </script>
+</body>
+</html>
